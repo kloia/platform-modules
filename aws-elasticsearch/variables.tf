@@ -418,3 +418,8 @@ variable "saml_roles_key" {
   type = string
   default = "roles"
 }
+variable "create_es_user_role" {
+  type        = bool
+  default     = true
+  description = "Create the <domain_name>-es-user-role IAM role. Set false when nothing assumes it; the domain access policy built from iam_role_arns is kept either way."
+}
