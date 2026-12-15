@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/kloia/platform-modules/compare/aws-eks-karpenter-v0.2.0...aws-eks-karpenter-v0.3.0) (2026-12-15)
+
+
+### Features
+
+* **aws-eks-karpenter:** configurable node role policies for security hardening ([#477](https://github.com/kloia/platform-modules/issues/477)) ([3a68445](https://github.com/kloia/platform-modules/commit/3a68445fa8cac8b356003d41d84ad700911d0111))
+
 ## [0.2.0](https://github.com/kloia/platform-modules/compare/aws-eks-karpenter-v0.1.0...aws-eks-karpenter-v0.2.0) (2026-09-28)
 
 
