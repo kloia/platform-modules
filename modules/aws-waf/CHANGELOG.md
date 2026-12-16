@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0](https://github.com/kloia/platform-modules/compare/aws-waf-v0.6.0...aws-waf-v0.7.0) (2026-12-16)
+
+
+### Features
+
+* **aws-waf:** accept a list of text transformations per match statement ([#476](https://github.com/kloia/platform-modules/issues/476)) ([3f7da6b](https://github.com/kloia/platform-modules/commit/3f7da6b655ea65186c8da355d5170fcbe4adf958))
+
 ## [0.6.0](https://github.com/kloia/platform-modules/compare/aws-waf-v0.5.0...aws-waf-v0.6.0) (2026-11-16)
 
 
