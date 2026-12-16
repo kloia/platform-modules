@@ -405,6 +405,27 @@ byte_match_statement = {
 }
 ```
 
+### Multiple text transformations
+
+A `byte_match_statement`, `regex_match_statement`, `regex_pattern_set_reference_statement` or `size_constraint_statement` takes either one transformation as `priority` and `type`, or a list as `text_transformations`. When both are set, the list wins. AWS WAF applies the list in ascending `priority` order.
+
+Use the list to normalise a URI path before matching, so that encoded (`%2F`), dot-segment (`/./`) and double-slash variants of a blocked path still match:
+
+```hcl
+byte_match_statement = {
+  field_to_match        = { uri_path = "{}" }
+  positional_constraint = "STARTS_WITH"
+  search_string         = "/actuator"
+  text_transformations = [
+    { priority = 0, type = "URL_DECODE" },
+    { priority = 1, type = "NORMALIZE_PATH" },
+    { priority = 2, type = "LOWERCASE" },
+  ]
+}
+```
+
+`NORMALIZE_PATH` does not remove a single trailing slash, so add the `/path/` variant yourself when it matters.
+
 ## Logging configuration
 
 When you enable logging configuration for WAFv2. Remember to follow naming convention defined in https://docs.aws.amazon.com/waf/latest/developerguide/logging.html.
