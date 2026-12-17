@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/kloia/platform-modules/compare/aws-msk-connect-v0.3.0...aws-msk-connect-v0.4.0) (2026-12-17)
+
+
+### Features
+
+* **aws-msk-connect:** connector-scoped role, shared plugin and per-connector log group ([#480](https://github.com/kloia/platform-modules/issues/480)) ([d3c1e05](https://github.com/kloia/platform-modules/commit/d3c1e05ee787b62f2e2280ed1fadb825315c43c3))
+
 ## [0.3.0](https://github.com/kloia/platform-modules/compare/aws-msk-connect-v0.2.1...aws-msk-connect-v0.3.0) (2026-09-16)
 
 
