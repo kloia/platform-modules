@@ -56,14 +56,25 @@ variable "worker_configurations" {
 ################################################################################
 
 variable "connectors" {
-  description = "Map of MSK Connect connectors to create. Each connector references a custom plugin (and optionally a worker configuration) by the key used in the corresponding map."
+  description = "Map of MSK Connect connectors to create. Each connector references a custom plugin, and optionally a worker configuration, either by its key in this module's maps or by ARN and revision."
   type = map(object({
     name                 = string
     description          = optional(string)
     kafkaconnect_version = string
 
-    plugin_key               = string
+    # Exactly one of plugin_key or custom_plugin; at most one of
+    # worker_configuration_key or worker_configuration. The object forms take a
+    # plugin or worker configuration created elsewhere, e.g. by another call.
+    plugin_key = optional(string)
+    custom_plugin = optional(object({
+      arn      = string
+      revision = number
+    }))
     worker_configuration_key = optional(string)
+    worker_configuration = optional(object({
+      arn      = string
+      revision = number
+    }))
 
     connector_configuration = map(string)
 
@@ -123,9 +134,37 @@ variable "connectors" {
       })
     }))
 
+    # Creates log_delivery.worker_log_delivery.cloudwatch_logs.log_group and
+    # points the connector's log delivery at it.
+    create_cloudwatch_log_group            = optional(bool, false)
+    cloudwatch_log_group_retention_in_days = optional(number, 30)
+    cloudwatch_log_group_kms_key_id        = optional(string)
+
     tags = optional(map(string))
   }))
   default = {}
+
+  validation {
+    condition = alltrue([
+      for connector in var.connectors : (connector.plugin_key != null) != (connector.custom_plugin != null)
+    ])
+    error_message = "connectors[*] must set exactly one of plugin_key or custom_plugin."
+  }
+
+  validation {
+    condition = alltrue([
+      for connector in var.connectors : !(connector.worker_configuration_key != null && connector.worker_configuration != null)
+    ])
+    error_message = "connectors[*] may set at most one of worker_configuration_key or worker_configuration."
+  }
+
+  validation {
+    condition = alltrue([
+      for connector in var.connectors :
+      !connector.create_cloudwatch_log_group || try(connector.log_delivery.worker_log_delivery.cloudwatch_logs.log_group, null) != null
+    ])
+    error_message = "connectors[*].create_cloudwatch_log_group=true requires log_delivery.worker_log_delivery.cloudwatch_logs.log_group, the name of the group to create."
+  }
 
   validation {
     condition = alltrue([
@@ -162,17 +201,20 @@ variable "connectors" {
 ################################################################################
 
 variable "execution_role" {
-  description = "Opt-in: create the MSK Connect service execution role and inject its ARN into every connector. When create=false (default), every connectors entry must supply its own service_execution_role_arn, as in 0.1.0."
+  description = "Opt-in: create the MSK Connect service execution role and inject its ARN into every connector. When create=false (default), every connectors entry must supply its own service_execution_role_arn, as in 0.1.0. policy_scope=\"connector\" limits the Kafka and S3 grants to connector_name and plugin_object_key."
   type = object({
     create             = optional(bool, false)
     name               = optional(string)
     description        = optional(string)
-    connector_name     = optional(string)       # binds the trust policy; must match a connectors entry name
-    cluster_arn        = optional(string)       # MSK cluster ARN; region/account/name/uuid derived from it
-    target_topic_name  = optional(string)       # topic the connector produces to
-    ssm_parameter_arns = optional(list(string)) # credential parameters for the SSM config provider
-    kms_key_arn        = optional(string)       # key encrypting those parameters
-    plugin_bucket_arn  = optional(string)       # bucket holding the custom plugin artifact
+    connector_name     = optional(string)            # binds the trust policy; must match a connectors entry name
+    cluster_arn        = optional(string)            # MSK cluster ARN; region/account/name/uuid derived from it
+    target_topic_name  = optional(string)            # topic the connector produces to
+    target_topic_names = optional(list(string))      # further topics; merged with target_topic_name
+    ssm_parameter_arns = optional(list(string))      # credential parameters for the SSM config provider
+    kms_key_arn        = optional(string)            # key encrypting those parameters
+    plugin_bucket_arn  = optional(string)            # bucket holding the custom plugin artifact
+    plugin_object_key  = optional(string)            # artifact key; required when policy_scope = "connector"
+    policy_scope       = optional(string, "cluster") # "cluster" (0.3.0 policy) or "connector"
   })
   default = {}
 
@@ -181,12 +223,28 @@ variable "execution_role" {
       var.execution_role.name != null,
       var.execution_role.connector_name != null,
       var.execution_role.cluster_arn != null,
-      var.execution_role.target_topic_name != null,
       var.execution_role.ssm_parameter_arns != null,
       var.execution_role.kms_key_arn != null,
       var.execution_role.plugin_bucket_arn != null,
     ])
-    error_message = "execution_role.create=true requires name, connector_name, cluster_arn, target_topic_name, ssm_parameter_arns, kms_key_arn and plugin_bucket_arn."
+    error_message = "execution_role.create=true requires name, connector_name, cluster_arn, ssm_parameter_arns, kms_key_arn and plugin_bucket_arn."
+  }
+
+  validation {
+    condition = !var.execution_role.create || length([
+      for topic in concat([var.execution_role.target_topic_name], coalesce(var.execution_role.target_topic_names, [])) : topic if topic != null
+    ]) > 0
+    error_message = "execution_role.create=true requires at least one target topic in target_topic_name or target_topic_names."
+  }
+
+  validation {
+    condition     = contains(["cluster", "connector"], var.execution_role.policy_scope)
+    error_message = "execution_role.policy_scope must be \"cluster\" or \"connector\"."
+  }
+
+  validation {
+    condition     = !var.execution_role.create || var.execution_role.policy_scope != "connector" || var.execution_role.plugin_object_key != null
+    error_message = "execution_role.policy_scope=\"connector\" requires plugin_object_key, the S3 key of the plugin artifact the role may read."
   }
 
   validation {
