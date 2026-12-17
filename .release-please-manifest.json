@@ -101,5 +101,5 @@
   "modules/cloudflare-dns-records": "0.1.0",
   "modules/cloudflare-rulesets": "0.1.0",
   "modules/cloudflare-zone-settings": "0.1.0",
-  "modules/aws-msk-topics": "0.0.0"
+  "modules/aws-msk-topics": "0.1.0"
 }
