@@ -75,6 +75,46 @@ locals {
     local.execution_role_cluster_arn["name"],
     local.execution_role_cluster_arn["uuid"],
   )
+
+  execution_role_target_topics = distinct([
+    for topic in concat([var.execution_role.target_topic_name], coalesce(var.execution_role.target_topic_names, [])) : topic if topic != null
+  ])
+
+  # "connector" narrows every Kafka and S3 grant to this one connector, so
+  # several connectors on a cluster each get a role that cannot touch the
+  # others' internal topics, groups or plugin artifact. MSK Connect names a
+  # connector's internal topics and consumer group after the connector.
+  # Null unless the role is created: the ARN bases and connector name are null
+  # then and must not be interpolated (0.1.0-style callers).
+  execution_role_connector_scope = var.execution_role.policy_scope == "connector"
+  execution_role_policy = !local.create_execution_role ? null : local.execution_role_connector_scope ? {
+    internal_topic_actions = ["kafka-cluster:CreateTopic", "kafka-cluster:DescribeTopic", "kafka-cluster:ReadData", "kafka-cluster:WriteData"]
+    internal_topic_resources = [
+      "${local.execution_role_topic_base}/__amazon_msk_connect_configs_${var.execution_role.connector_name}_*",
+      "${local.execution_role_topic_base}/__amazon_msk_connect_offsets_${var.execution_role.connector_name}_*",
+      "${local.execution_role_topic_base}/__amazon_msk_connect_status_${var.execution_role.connector_name}_*",
+    ]
+    # The target topics are provisioned beforehand, so the role cannot create them.
+    target_topic_actions = ["kafka-cluster:DescribeTopic", "kafka-cluster:WriteData"]
+    group_actions        = ["kafka-cluster:DescribeGroup", "kafka-cluster:AlterGroup"]
+    group_resources = [
+      "${local.execution_role_group_base}/__amazon_msk_connect_cluster_${var.execution_role.connector_name}_*",
+      "${local.execution_role_group_base}/connect-${var.execution_role.connector_name}",
+    ]
+    plugin_object_actions   = ["s3:GetObject", "s3:GetObjectVersion"]
+    plugin_object_resources = ["${var.execution_role.plugin_bucket_arn}/${var.execution_role.plugin_object_key}"]
+    } : {
+    internal_topic_actions   = ["kafka-cluster:CreateTopic", "kafka-cluster:WriteData", "kafka-cluster:ReadData", "kafka-cluster:DescribeTopic"]
+    internal_topic_resources = ["${local.execution_role_topic_base}/__amazon_msk_connect_*"]
+    target_topic_actions     = ["kafka-cluster:CreateTopic", "kafka-cluster:WriteData", "kafka-cluster:DescribeTopic"]
+    group_actions            = ["kafka-cluster:AlterGroup", "kafka-cluster:DescribeGroup"]
+    group_resources = [
+      "${local.execution_role_group_base}/__amazon_msk_connect_*",
+      "${local.execution_role_group_base}/connect-*",
+    ]
+    plugin_object_actions   = ["s3:GetObject"]
+    plugin_object_resources = ["${var.execution_role.plugin_bucket_arn}/*"]
+  }
 }
 
 data "aws_iam_policy_document" "execution_role_assume" {
@@ -110,7 +150,8 @@ data "aws_iam_policy_document" "execution_role_assume" {
 
 # AWS reference policy for an IAM-auth cluster, plus the SSM/KMS reads the SSM
 # config provider needs and the S3 reads MSK Connect performs for the custom
-# plugin artifact at connector creation, restart and failover.
+# plugin artifact at connector creation, restart and failover. Statement order
+# and content in the "cluster" scope are those of 0.3.0.
 #
 # No CloudWatch Logs permissions: worker log delivery is a vended log delivered
 # by delivery.logs.amazonaws.com through the destination log group's resource
@@ -128,28 +169,25 @@ data "aws_iam_policy_document" "execution_role" {
   statement {
     sid       = "InternalTopics"
     effect    = "Allow"
-    actions   = ["kafka-cluster:CreateTopic", "kafka-cluster:WriteData", "kafka-cluster:ReadData", "kafka-cluster:DescribeTopic"]
-    resources = ["${local.execution_role_topic_base}/__amazon_msk_connect_*"]
+    actions   = local.execution_role_policy.internal_topic_actions
+    resources = local.execution_role_policy.internal_topic_resources
   }
 
-  # Source connectors only produce to the target topic. CreateTopic is granted
-  # on that single topic so the connector can create it when it does not exist
-  # yet; it does not allow creating arbitrary topics.
+  # Source connectors only produce to the target topics. In the cluster scope
+  # CreateTopic is granted on those topics only, so the connector can create
+  # them when missing but cannot create arbitrary topics.
   statement {
     sid       = "TargetTopic"
     effect    = "Allow"
-    actions   = ["kafka-cluster:CreateTopic", "kafka-cluster:WriteData", "kafka-cluster:DescribeTopic"]
-    resources = ["${local.execution_role_topic_base}/${var.execution_role.target_topic_name}"]
+    actions   = local.execution_role_policy.target_topic_actions
+    resources = [for topic in local.execution_role_target_topics : "${local.execution_role_topic_base}/${topic}"]
   }
 
   statement {
-    sid     = "ConsumerGroups"
-    effect  = "Allow"
-    actions = ["kafka-cluster:AlterGroup", "kafka-cluster:DescribeGroup"]
-    resources = [
-      "${local.execution_role_group_base}/__amazon_msk_connect_*",
-      "${local.execution_role_group_base}/connect-*",
-    ]
+    sid       = "ConsumerGroups"
+    effect    = "Allow"
+    actions   = local.execution_role_policy.group_actions
+    resources = local.execution_role_policy.group_resources
   }
 
   statement {
@@ -166,18 +204,22 @@ data "aws_iam_policy_document" "execution_role" {
     resources = [var.execution_role.kms_key_arn]
   }
 
-  statement {
-    sid       = "PluginArtifactListBucket"
-    effect    = "Allow"
-    actions   = ["s3:ListBucket"]
-    resources = [var.execution_role.plugin_bucket_arn]
+  # The connector scope reads one known object key, so it needs no ListBucket.
+  dynamic "statement" {
+    for_each = local.execution_role_connector_scope ? [] : [1]
+    content {
+      sid       = "PluginArtifactListBucket"
+      effect    = "Allow"
+      actions   = ["s3:ListBucket"]
+      resources = [var.execution_role.plugin_bucket_arn]
+    }
   }
 
   statement {
     sid       = "PluginArtifactGetObject"
     effect    = "Allow"
-    actions   = ["s3:GetObject"]
-    resources = ["${var.execution_role.plugin_bucket_arn}/*"]
+    actions   = local.execution_role_policy.plugin_object_actions
+    resources = local.execution_role_policy.plugin_object_resources
   }
 }
 
@@ -212,6 +254,24 @@ resource "aws_iam_role_policy" "execution_role" {
   name   = "${var.execution_role.name}-policy"
   role   = aws_iam_role.execution_role[0].id
   policy = data.aws_iam_policy_document.execution_role[0].json
+}
+
+################################################################################
+# Connector log group (opt-in, per connector)
+#
+# Worker logs are vended logs: delivery also needs an account-level CloudWatch
+# Logs resource policy for delivery.logs.amazonaws.com, which this module does
+# not create.
+################################################################################
+
+resource "aws_cloudwatch_log_group" "this" {
+  for_each = { for name, connector in var.connectors : name => connector if var.create && connector.create_cloudwatch_log_group }
+
+  name              = each.value.log_delivery.worker_log_delivery.cloudwatch_logs.log_group
+  retention_in_days = each.value.cloudwatch_log_group_retention_in_days
+  kms_key_id        = each.value.cloudwatch_log_group_kms_key_id
+
+  tags = merge(var.tags, try(each.value.tags, {}))
 }
 
 ################################################################################
@@ -297,18 +357,25 @@ resource "aws_mskconnect_connector" "this" {
     encryption_type = each.value.kafka_cluster_encryption_in_transit.encryption_type
   }
 
+  # custom_plugin and worker_configuration reference objects another module
+  # call created, so several calls can share one plugin and worker config.
   plugin {
     custom_plugin {
-      arn      = aws_mskconnect_custom_plugin.this[each.value.plugin_key].arn
-      revision = aws_mskconnect_custom_plugin.this[each.value.plugin_key].latest_revision
+      arn      = each.value.custom_plugin != null ? each.value.custom_plugin.arn : aws_mskconnect_custom_plugin.this[each.value.plugin_key].arn
+      revision = each.value.custom_plugin != null ? each.value.custom_plugin.revision : aws_mskconnect_custom_plugin.this[each.value.plugin_key].latest_revision
     }
   }
 
   dynamic "worker_configuration" {
-    for_each = each.value.worker_configuration_key != null ? [each.value.worker_configuration_key] : []
+    for_each = each.value.worker_configuration != null ? [each.value.worker_configuration] : (
+      each.value.worker_configuration_key != null ? [{
+        arn      = aws_mskconnect_worker_configuration.this[each.value.worker_configuration_key].arn
+        revision = aws_mskconnect_worker_configuration.this[each.value.worker_configuration_key].latest_revision
+      }] : []
+    )
     content {
-      arn      = aws_mskconnect_worker_configuration.this[worker_configuration.value].arn
-      revision = aws_mskconnect_worker_configuration.this[worker_configuration.value].latest_revision
+      arn      = worker_configuration.value.arn
+      revision = worker_configuration.value.revision
     }
   }
 
@@ -325,7 +392,7 @@ resource "aws_mskconnect_connector" "this" {
           for_each = try(log_delivery.value.worker_log_delivery.cloudwatch_logs, null) != null ? [log_delivery.value.worker_log_delivery.cloudwatch_logs] : []
           content {
             enabled   = cloudwatch_logs.value.enabled
-            log_group = cloudwatch_logs.value.log_group
+            log_group = each.value.create_cloudwatch_log_group ? aws_cloudwatch_log_group.this[each.key].name : cloudwatch_logs.value.log_group
           }
         }
 

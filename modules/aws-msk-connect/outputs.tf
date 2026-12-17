@@ -29,6 +29,16 @@ output "connectors" {
   }
 }
 
+output "cloudwatch_log_groups" {
+  description = "Map of CloudWatch log groups created for connectors with create_cloudwatch_log_group=true, keyed by connector key, exposing the name and ARN."
+  value = {
+    for name, lg in aws_cloudwatch_log_group.this : name => {
+      name = lg.name
+      arn  = lg.arn
+    }
+  }
+}
+
 output "execution_role_arn" {
   description = "ARN of the MSK Connect service execution role created by this module, or null when execution_role.create is false."
   value       = try(aws_iam_role.execution_role[0].arn, null)

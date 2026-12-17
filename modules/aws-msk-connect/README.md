@@ -213,6 +213,69 @@ module "msk_connect" {
 See [Service execution role](#service-execution-role-opt-in) for the trust and
 permission policies this creates and the `connector_name` contract.
 
+### Second connector sharing the plugin, with a connector-scoped role
+
+A second call reuses the plugin and worker configuration the first call created
+by passing their ARN and revision instead of a key. `policy_scope = "connector"`
+limits its role to this connector's internal topics, consumer group, target
+topics and plugin object, and `create_cloudwatch_log_group` creates its log
+group.
+
+```hcl
+module "msk_connect_example_source" {
+  source = "git::https://github.com/kloia/platform-modules.git?ref=module/aws-msk-connect/v0.4.0"
+
+  execution_role = {
+    create             = true
+    name               = "msk-connect-example-source-exec"
+    connector_name     = "example-source"
+    cluster_arn        = "arn:aws:kafka:eu-west-1:123456789012:cluster/example-msk-cluster/300d0000-0000-0005-000f-00000000000b-1"
+    policy_scope       = "connector"
+    target_topic_names = ["example-bucket.example.first", "example-bucket.example.second"]
+    ssm_parameter_arns = ["arn:aws:ssm:eu-west-1:123456789012:parameter/msk-connect/example-source/username"]
+    kms_key_arn        = "arn:aws:kms:eu-west-1:123456789012:key/1234abcd-12ab-34cd-56ef-1234567890ab"
+    plugin_bucket_arn  = "arn:aws:s3:::msk-connect-plugins"
+    plugin_object_key  = "couchbase-kafka-connect-4.1.14-aws-provider-a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2.zip"
+  }
+
+  connectors = {
+    example_source = {
+      name                 = "example-source"
+      kafkaconnect_version = "3.7.x"
+
+      custom_plugin = {
+        arn      = module.msk_connect.custom_plugins["couchbase"].arn
+        revision = module.msk_connect.custom_plugins["couchbase"].latest_revision
+      }
+      worker_configuration = {
+        arn      = module.msk_connect.worker_configurations["couchbase"].arn
+        revision = module.msk_connect.worker_configurations["couchbase"].latest_revision
+      }
+
+      connector_configuration = { /* … */ }
+      capacity                = { /* … */ }
+      kafka_cluster           = { /* … */ }
+
+      kafka_cluster_client_authentication = { authentication_type = "IAM" }
+      kafka_cluster_encryption_in_transit = { encryption_type = "TLS" }
+
+      create_cloudwatch_log_group            = true
+      cloudwatch_log_group_retention_in_days = 14
+      log_delivery = {
+        worker_log_delivery = {
+          cloudwatch_logs = {
+            enabled   = true
+            log_group = "/aws/msk-connect/example-source" # created by the module
+          }
+        }
+      }
+    }
+  }
+
+  tags = { Environment = "dev", ManagedBy = "terraform" }
+}
+```
+
 ## Inputs
 
 | Name | Description | Type | Default | Required |
@@ -252,8 +315,10 @@ permission policies this creates and the `connector_name` contract.
 | `name` | Connector name | `string` | yes |
 | `description` | Connector description | `string` | no |
 | `kafkaconnect_version` | Kafka Connect version, e.g. `3.7.x` | `string` | yes |
-| `plugin_key` | Key into `custom_plugins` to attach | `string` | yes |
-| `worker_configuration_key` | Key into `worker_configurations` to attach | `string` | no |
+| `plugin_key` | Key into `custom_plugins` to attach | `string` | exactly one of `plugin_key` or `custom_plugin` |
+| `custom_plugin` | Plugin created elsewhere, e.g. by another module call: `{ arn, revision }` | `object` | exactly one of `plugin_key` or `custom_plugin` |
+| `worker_configuration_key` | Key into `worker_configurations` to attach | `string` | no; at most one of the two worker forms |
+| `worker_configuration` | Worker configuration created elsewhere: `{ arn, revision }` | `object` | no; at most one of the two worker forms |
 | `connector_configuration` | Connector-specific config map | `map(string)` | yes |
 | `capacity` | Provisioned or autoscaling capacity (exactly one) | `object` | yes |
 | `kafka_cluster` | Bootstrap servers + VPC (SGs, subnets) | `object` | yes |
@@ -261,7 +326,10 @@ permission policies this creates and the `connector_name` contract.
 | `kafka_cluster_encryption_in_transit` | `TLS` or `PLAINTEXT` | `object` | yes |
 | `service_execution_role_arn` | MSK Connect service execution role ARN. Required unless `execution_role.create=true`; when the module creates the role, its ARN overrides any value set here | `string` | no (conditional) |
 | `log_delivery` | Worker log delivery (CloudWatch Logs / Firehose / S3) | `object` | no |
-| `tags` | Per-connector tags | `map(string)` | no |
+| `create_cloudwatch_log_group` | Create the group named in `log_delivery.worker_log_delivery.cloudwatch_logs.log_group` (must be set) and deliver to it | `bool` | no (default `false`) |
+| `cloudwatch_log_group_retention_in_days` | Retention of the created group | `number` | no (default `30`) |
+| `cloudwatch_log_group_kms_key_id` | KMS key ARN encrypting the created group | `string` | no |
+| `tags` | Per-connector tags (also applied to the created log group) | `map(string)` | no |
 
 ### `execution_role` object
 
@@ -272,10 +340,13 @@ permission policies this creates and the `connector_name` contract.
 | `description` | IAM role description | `string` | no |
 | `connector_name` | Connector name the trust policy binds `aws:SourceArn` to; must match a `connectors` entry `name` | `string` | yes when `create=true` |
 | `cluster_arn` | MSK cluster ARN; region, account, name and UUID are parsed out of it | `string` | yes when `create=true` |
-| `target_topic_name` | Topic the connector produces to | `string` | yes when `create=true` |
+| `target_topic_name` | Topic the connector produces to | `string` | at least one of the two topic inputs when `create=true` |
+| `target_topic_names` | Further topics the connector produces to; merged with `target_topic_name` and de-duplicated | `list(string)` | at least one of the two topic inputs when `create=true` |
 | `ssm_parameter_arns` | SSM parameter ARNs the SSM config provider may read (non-empty) | `list(string)` | yes when `create=true` |
 | `kms_key_arn` | KMS key encrypting those parameters | `string` | yes when `create=true` |
 | `plugin_bucket_arn` | S3 bucket holding the custom plugin artifact | `string` | yes when `create=true` |
+| `plugin_object_key` | S3 key of the plugin artifact | `string` | yes when `policy_scope="connector"` |
+| `policy_scope` | `cluster` (the 0.3.0 policy) or `connector` (grants limited to `connector_name` and `plugin_object_key`) | `string` | no (default `cluster`) |
 
 ## Outputs
 
@@ -284,6 +355,7 @@ permission policies this creates and the `connector_name` contract.
 | `custom_plugins` | Map of created custom plugins (`arn`, `latest_revision`, `state`) keyed by input key |
 | `worker_configurations` | Map of created worker configurations (`arn`, `latest_revision`) keyed by input key |
 | `connectors` | Map of created connectors (`arn`, `version`) keyed by input key |
+| `cloudwatch_log_groups` | Map of log groups created with `create_cloudwatch_log_group=true` (`name`, `arn`) keyed by connector key |
 | `execution_role_arn` | ARN of the created service execution role, or `null` when `execution_role.create=false` |
 | `execution_role_name` | Name of the created service execution role, or `null` when `execution_role.create=false` |
 
@@ -314,6 +386,11 @@ permission policies this creates and the `connector_name` contract.
   key set (`Name`, `Project`, `Service`, `Criticality`, `Owner`, plus
   `Environment`) is enforced by the consuming unit's required-tag check, not by
   this generic module.
+- **Worker logs are vended logs.** With `create_cloudwatch_log_group = true`
+  the module creates the group, but delivery also needs a CloudWatch Logs
+  resource policy that lets `delivery.logs.amazonaws.com` write to it. The
+  module does not create that policy: it is account-level and limited in
+  number per region, so manage it once per account and region.
 - The `$${ssm::…}` placeholders are escaped so Terraform passes the literal
   `${ssm::…}` string to MSK Connect; credentials are resolved by the SSM config
   provider at runtime and never stored in Terraform state, Git, or logs.
@@ -351,22 +428,43 @@ so the module fails at plan time instead of at connector creation. This contract
 is enforced by an IAM-role lifecycle precondition, which is compatible with the
 module's Terraform 1.5.7 minimum version.
 
-**Permission policy.** The AWS reference policy for an IAM-auth cluster, plus
-the reads the SSM config provider and the custom plugin artifact need. Topic and
-group ARNs are derived from `execution_role.cluster_arn`
-(`arn:aws:kafka:<region>:<account id>:cluster/<name>/<uuid>`), so they cannot
-drift apart from the cluster the connector actually targets:
+**Permission policy.** Topic and group ARNs are derived from
+`execution_role.cluster_arn` (`arn:aws:kafka:<region>:<account id>:cluster/<name>/<uuid>`),
+so they cannot drift apart from the cluster the connector actually targets.
+`<target topics>` is `target_topic_name` plus `target_topic_names`,
+de-duplicated. `policy_scope` selects one of two policies; the trust policy is
+the same in both.
+
+`policy_scope = "cluster"` (default) is the AWS reference policy for an
+IAM-auth cluster, plus the reads the SSM config provider and the custom plugin
+artifact need:
 
 | Actions | Resource |
 |---------|----------|
 | `kafka-cluster:Connect`, `kafka-cluster:DescribeCluster` | `cluster_arn` |
 | `kafka-cluster:CreateTopic`, `kafka-cluster:WriteData`, `kafka-cluster:ReadData`, `kafka-cluster:DescribeTopic` | `<topic-base>/__amazon_msk_connect_*` |
-| `kafka-cluster:CreateTopic`, `kafka-cluster:WriteData`, `kafka-cluster:DescribeTopic` | `<topic-base>/<target_topic_name>` (source connectors produce to it; `CreateTopic` lets the connector create that one topic when it does not exist) |
+| `kafka-cluster:CreateTopic`, `kafka-cluster:WriteData`, `kafka-cluster:DescribeTopic` | `<topic-base>/<target topic>` for each target topic (source connectors produce to them; `CreateTopic` lets the connector create those topics when they do not exist) |
 | `kafka-cluster:AlterGroup`, `kafka-cluster:DescribeGroup` | `<group-base>/__amazon_msk_connect_*` and `<group-base>/connect-*` |
 | `ssm:GetParameter` | exactly `ssm_parameter_arns` |
 | `kms:Decrypt` | exactly `kms_key_arn` |
 | `s3:ListBucket` | `plugin_bucket_arn` |
 | `s3:GetObject` | `plugin_bucket_arn/*` (MSK Connect downloads the plugin artifact at connector creation, restart and failover) |
+
+`policy_scope = "connector"` scopes every grant to `connector_name`, so
+connectors sharing a cluster cannot read or write each other's internal topics
+and groups. MSK Connect names a connector's internal topics and consumer group
+after the connector. Target topics must exist beforehand, because this scope
+grants no `CreateTopic` on them:
+
+| Sid | Actions | Resource |
+|-----|---------|----------|
+| `ClusterConnect` | `kafka-cluster:Connect`, `kafka-cluster:DescribeCluster` | `cluster_arn` |
+| `InternalTopics` | `kafka-cluster:CreateTopic`, `kafka-cluster:DescribeTopic`, `kafka-cluster:ReadData`, `kafka-cluster:WriteData` | `<topic-base>/__amazon_msk_connect_configs_<connector_name>_*`, `<topic-base>/__amazon_msk_connect_offsets_<connector_name>_*`, `<topic-base>/__amazon_msk_connect_status_<connector_name>_*` |
+| `TargetTopic` | `kafka-cluster:DescribeTopic`, `kafka-cluster:WriteData` | `<topic-base>/<target topic>` for each target topic |
+| `ConsumerGroups` | `kafka-cluster:DescribeGroup`, `kafka-cluster:AlterGroup` | `<group-base>/__amazon_msk_connect_cluster_<connector_name>_*`, `<group-base>/connect-<connector_name>` |
+| `SsmConfigProvider` | `ssm:GetParameter` | exactly `ssm_parameter_arns` |
+| `SsmParameterDecrypt` | `kms:Decrypt` | exactly `kms_key_arn` |
+| `PluginArtifactGetObject` | `s3:GetObject`, `s3:GetObjectVersion` | `plugin_bucket_arn/plugin_object_key` (no `s3:ListBucket`) |
 
 The role gets **no CloudWatch Logs permissions**. Worker log delivery is a
 vended log delivered by `delivery.logs.amazonaws.com` through the destination
