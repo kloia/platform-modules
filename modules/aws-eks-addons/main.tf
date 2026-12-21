@@ -197,6 +197,8 @@ resource "kubernetes_annotations" "alb_ingress_connect_nginx_annotation" {
     "alb.ingress.kubernetes.io/healthcheck-path"   = "/healthz"
     }, length(var.alb_tags) > 0 ? {
     "alb.ingress.kubernetes.io/tags" = join(",", [for k, v in var.alb_tags : "${k}=${v}"])
+    } : {}, length(var.alb_load_balancer_attributes) > 0 ? {
+    "alb.ingress.kubernetes.io/load-balancer-attributes" = join(",", [for k, v in var.alb_load_balancer_attributes : "${k}=${v}"])
   } : {})
   depends_on = [
     kubernetes_ingress_v1.alb_ingress_connect_nginx
@@ -268,6 +270,8 @@ resource "kubernetes_annotations" "alb_ingress_connect_internal_nginx_annotation
     "alb.ingress.kubernetes.io/healthcheck-path"   = "/healthz"
     }, length(var.alb_tags) > 0 ? {
     "alb.ingress.kubernetes.io/tags" = join(",", [for k, v in var.alb_tags : "${k}=${v}"])
+    } : {}, length(var.alb_load_balancer_attributes) > 0 ? {
+    "alb.ingress.kubernetes.io/load-balancer-attributes" = join(",", [for k, v in var.alb_load_balancer_attributes : "${k}=${v}"])
   } : {})
   depends_on = [
     kubernetes_ingress_v1.alb_ingress_connect_nginx_internal
