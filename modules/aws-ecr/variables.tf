@@ -60,8 +60,21 @@ variable "repository_tags" {
 
 
 variable "secondary_region" {
-  description = "Region to Create ECR Registry"
+  description = "Region the replication rule copies images to. Required when create_replication is true."
   type        = string
+  default     = null
+}
+
+variable "create_repositories" {
+  description = "Create the repositories. Set false to manage only the repository and lifecycle policies of repositories created elsewhere, such as the copies a replication rule makes in another region."
+  type        = bool
+  default     = true
+}
+
+variable "create_replication" {
+  description = "Create the registry replication rule to secondary_region. Set false in the region that receives the copies."
+  type        = bool
+  default     = true
 }
 
 variable "organization_id" {
