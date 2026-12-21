@@ -25,6 +25,12 @@ variable "environment" {
   type        = string
 }
 
+variable "cluster_name" {
+  description = "EKS cluster name. Leave null for \"<environment>-eks\"; set it when the cluster is named otherwise, such as a second cluster in another region."
+  type        = string
+  default     = null
+}
+
 variable "enable_karpenter_v1_permissions" {
   description = "Enable Karpenter v1 permissions"
   type        = bool
