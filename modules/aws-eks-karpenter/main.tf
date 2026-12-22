@@ -2,13 +2,15 @@
 
 locals {
   environment = var.environment
+  # Defaults to "<environment>-eks" so existing callers plan no change.
+  cluster_name = coalesce(var.cluster_name, "${local.environment}-eks")
 }
 
 module "karpenter" {
 
   source = "git::https://github.com/terraform-aws-modules/terraform-aws-eks.git//modules/karpenter?ref=v20.31.0"
 
-  cluster_name = "${local.environment}-eks"
+  cluster_name = local.cluster_name
 
   create = var.deploy_karpenter
 
