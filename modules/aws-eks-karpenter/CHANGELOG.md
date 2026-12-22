@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/kloia/platform-modules/compare/aws-eks-karpenter-v0.3.0...aws-eks-karpenter-v0.4.0) (2026-12-22)
+
+
+### Features
+
+* **aws-eks-karpenter:** optional cluster_name for a cluster not named &lt;environment&gt;-eks ([#487](https://github.com/kloia/platform-modules/issues/487)) ([8f21b55](https://github.com/kloia/platform-modules/commit/8f21b5565ef45ba4803ddcfcd5225051c71bdf37))
+
 ## [0.3.0](https://github.com/kloia/platform-modules/compare/aws-eks-karpenter-v0.2.0...aws-eks-karpenter-v0.3.0) (2026-12-15)
 
 
