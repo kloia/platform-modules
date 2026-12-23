@@ -45,7 +45,7 @@ resource "aws_acm_certificate" "this" {
 }
 
 data "aws_route53_zone" "selected" {
-  count        = (local.create_certificate || local.create_route53_records_only) && var.validation_method == "DNS" && var.create_route53_records && (var.validate_certificate || local.create_route53_records_only) ? length(local.distinct_domain_names) : 0
+  count        = (local.create_certificate || local.create_route53_records_only) && var.validation_method == "DNS" && var.create_route53_records && (var.validate_certificate || local.create_route53_records_only) && var.zone_id == "" ? length(local.distinct_domain_names) : 0
   provider     = aws.shared_infra
   name         = var.domain_name
   private_zone = false
@@ -55,7 +55,7 @@ resource "aws_route53_record" "validation" {
   provider = aws.shared_infra
   count    = (local.create_certificate || local.create_route53_records_only) && var.validation_method == "DNS" && var.create_route53_records && (var.validate_certificate || local.create_route53_records_only) ? length(local.distinct_domain_names) : 0
 
-  zone_id = data.aws_route53_zone.selected[0].zone_id
+  zone_id = var.zone_id != "" ? var.zone_id : data.aws_route53_zone.selected[0].zone_id
   name    = element(local.validation_domains, count.index)["resource_record_name"]
   type    = element(local.validation_domains, count.index)["resource_record_type"]
   ttl     = var.dns_ttl
