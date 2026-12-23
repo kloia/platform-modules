@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.0](https://github.com/kloia/platform-modules/compare/aws-eks-addons-v0.9.1...aws-eks-addons-v0.10.0) (2026-12-23)
+
+
+### Features
+
+* **aws-eks-addons:** optional load balancer attributes for the nginx connector ALBs ([#484](https://github.com/kloia/platform-modules/issues/484)) ([b0e531e](https://github.com/kloia/platform-modules/commit/b0e531e017654055758194d62f1b03c5b8e5edd5))
+
 ## [0.9.1](https://github.com/kloia/platform-modules/compare/aws-eks-addons-v0.9.0...aws-eks-addons-v0.9.1) (2026-11-18)
 
 
