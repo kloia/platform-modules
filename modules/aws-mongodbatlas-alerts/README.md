@@ -16,6 +16,9 @@ needs no dependency on the stack that created it.
   `mongodbatlas_third_party_integration.opsgenie[0]` (ID `<project_id>-OPS_GENIE`), which
   replaces its key, or sets `opsgenie.use_existing_integration = true` to keep it as it is.
   The Opsgenie priority follows the alert's severity (see Tiers).
+- **PagerDuty.** One integration per project, handled the same way with `PAGER_DUTY` targets and
+  `pagerduty.service_key_ssm_path`. The key is the integration key of one PagerDuty service, so
+  every tier with a `PAGER_DUTY` target reaches that service.
 - **Webhook.** A `WEBHOOK` target posts to the URL in the SSM SecureString
   `webhook.url_ssm_path`, through one webhook integration per project that the module
   manages (or references, with `webhook.use_existing_integration = true`).
@@ -32,7 +35,7 @@ needs no dependency on the stack that created it.
   Slack). The plan fails if a tier uses Slack and the project has no Slack integration.
 - **Atlas's own default alerts are left alone.** Every project starts with email alerts for
   some of the same conditions; this module adds separate configurations.
-- Opsgenie keys and webhook URLs end up in Terraform state. Keep the state encrypted and access-restricted.
+- Opsgenie and PagerDuty keys and webhook URLs end up in Terraform state. Keep the state encrypted and access-restricted.
 
 ## Default alerts
 
@@ -120,7 +123,7 @@ module "atlas_alerts" {
 Credentials: the `mongodbatlas` provider reads `MONGODB_ATLAS_PUBLIC_KEY` and
 `MONGODB_ATLAS_PRIVATE_KEY`, or a service account's `MONGODB_ATLAS_CLIENT_ID` and
 `MONGODB_ATLAS_CLIENT_SECRET`, and needs Project Owner. The `aws` provider needs
-`ssm:GetParameter` and `kms:Decrypt` on the Opsgenie key and webhook URL parameters.
+`ssm:GetParameter` and `kms:Decrypt` on the Opsgenie key, PagerDuty key and webhook URL parameters.
 
 A caller that generates its own `versions.tf` over this module (for example a Terragrunt
 `generate` with `if_exists = "overwrite"`) loses the module's provider requirements.

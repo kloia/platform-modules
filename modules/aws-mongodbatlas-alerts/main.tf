@@ -145,16 +145,23 @@ locals {
 
   alerts = merge(var.enable_default_alerts ? local.default_alerts_typed : {}, var.alerts)
 
-  targets       = flatten([for t in values(var.tiers) : t.targets])
-  uses_opsgenie = anytrue([for x in local.targets : x.type == "OPS_GENIE"])
-  uses_webhook  = anytrue([for x in local.targets : x.type == "WEBHOOK"])
-  uses_slack    = anytrue([for x in local.targets : x.type == "SLACK"])
-  unknown_tiers = setsubtract(toset([for a in values(local.alerts) : a.tier]), toset(keys(var.tiers)))
+  targets        = flatten([for t in values(var.tiers) : t.targets])
+  uses_opsgenie  = anytrue([for x in local.targets : x.type == "OPS_GENIE"])
+  uses_pagerduty = anytrue([for x in local.targets : x.type == "PAGER_DUTY"])
+  uses_webhook   = anytrue([for x in local.targets : x.type == "WEBHOOK"])
+  uses_slack     = anytrue([for x in local.targets : x.type == "SLACK"])
+  unknown_tiers  = setsubtract(toset([for a in values(local.alerts) : a.tier]), toset(keys(var.tiers)))
 
   manage_opsgenie = local.uses_opsgenie && !try(var.opsgenie.use_existing_integration, false)
   opsgenie_integration_id = one(concat(
     mongodbatlas_third_party_integration.opsgenie[*].id,
     data.mongodbatlas_third_party_integration.opsgenie[*].id,
+  ))
+
+  manage_pagerduty = local.uses_pagerduty && !try(var.pagerduty.use_existing_integration, false)
+  pagerduty_integration_id = one(concat(
+    mongodbatlas_third_party_integration.pagerduty[*].id,
+    data.mongodbatlas_third_party_integration.pagerduty[*].id,
   ))
 
   manage_webhook = local.uses_webhook && !try(var.webhook.use_existing_integration, false)
@@ -240,6 +247,30 @@ data "mongodbatlas_third_party_integration" "opsgenie" {
   type       = "OPS_GENIE"
 }
 
+data "aws_ssm_parameter" "pagerduty" {
+  count = local.manage_pagerduty ? 1 : 0
+
+  name            = var.pagerduty.service_key_ssm_path
+  with_decryption = true
+}
+
+# Same as Opsgenie: one PagerDuty integration per project, owned by the module.
+resource "mongodbatlas_third_party_integration" "pagerduty" {
+  count = local.manage_pagerduty ? 1 : 0
+
+  project_id  = data.mongodbatlas_project.this.id
+  type        = "PAGER_DUTY"
+  service_key = data.aws_ssm_parameter.pagerduty[0].value
+  region      = var.pagerduty.region
+}
+
+data "mongodbatlas_third_party_integration" "pagerduty" {
+  count = local.uses_pagerduty && !local.manage_pagerduty ? 1 : 0
+
+  project_id = data.mongodbatlas_project.this.id
+  type       = "PAGER_DUTY"
+}
+
 data "aws_ssm_parameter" "webhook" {
   count = local.manage_webhook ? 1 : 0
 
@@ -302,6 +333,7 @@ resource "mongodbatlas_alert_configuration" "this" {
       channel_name = notification.value.type == "SLACK" ? notification.value.channel_name : null
       integration_id = (
         notification.value.type == "OPS_GENIE" ? local.opsgenie_integration_id :
+        notification.value.type == "PAGER_DUTY" ? local.pagerduty_integration_id :
         notification.value.type == "WEBHOOK" ? (local.manage_webhook ? null : local.webhook_integration_id) :
         notification.value.type == "SLACK" ? data.mongodbatlas_third_party_integration.slack[0].id : null
       )
