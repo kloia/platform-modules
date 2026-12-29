@@ -13,13 +13,13 @@ variable "tiers" {
       roles         = optional(list(string))
     }))
   }))
-  description = "Where each tier's alerts are sent. severity becomes the alerts' severity_override (INFO, WARNING, ERROR, CRITICAL). Target types: OPS_GENIE (uses var.opsgenie), WEBHOOK (uses var.webhook), SLACK (channel_name, uses the project's Slack integration), EMAIL (email_address), GROUP (roles). The default alerts use the tiers critical and warning."
+  description = "Where each tier's alerts are sent. severity becomes the alerts' severity_override (INFO, WARNING, ERROR, CRITICAL). Target types: OPS_GENIE (uses var.opsgenie), PAGER_DUTY (uses var.pagerduty), WEBHOOK (uses var.webhook), SLACK (channel_name, uses the project's Slack integration), EMAIL (email_address), GROUP (roles). The default alerts use the tiers critical and warning."
 
   validation {
     condition = alltrue(flatten([for t in values(var.tiers) : [
-      for x in t.targets : contains(["OPS_GENIE", "WEBHOOK", "SLACK", "EMAIL", "GROUP"], x.type)
+      for x in t.targets : contains(["OPS_GENIE", "PAGER_DUTY", "WEBHOOK", "SLACK", "EMAIL", "GROUP"], x.type)
     ]]))
-    error_message = "Target type must be OPS_GENIE, WEBHOOK, SLACK, EMAIL or GROUP."
+    error_message = "Target type must be OPS_GENIE, PAGER_DUTY, WEBHOOK, SLACK, EMAIL or GROUP."
   }
 
   validation {
@@ -52,6 +52,26 @@ variable "opsgenie" {
   validation {
     condition     = var.opsgenie == null || contains(["US", "EU"], try(var.opsgenie.region, "US"))
     error_message = "opsgenie.region must be US or EU."
+  }
+}
+
+variable "pagerduty" {
+  type = object({
+    service_key_ssm_path     = optional(string)
+    region                   = optional(string, "US")
+    use_existing_integration = optional(bool, false)
+  })
+  default     = null
+  description = "The project's PagerDuty integration, used by every PAGER_DUTY target. By default the module manages it with the service integration key from the SSM SecureString service_key_ssm_path. use_existing_integration = true references the project's existing integration instead."
+
+  validation {
+    condition     = var.pagerduty == null || try(var.pagerduty.use_existing_integration, false) || try(var.pagerduty.service_key_ssm_path, null) != null
+    error_message = "pagerduty.service_key_ssm_path is required unless use_existing_integration is true."
+  }
+
+  validation {
+    condition     = var.pagerduty == null || contains(["US", "EU"], try(var.pagerduty.region, "US"))
+    error_message = "pagerduty.region must be US or EU."
   }
 }
 
