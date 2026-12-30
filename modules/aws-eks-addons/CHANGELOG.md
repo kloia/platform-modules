@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.10.0](https://github.com/kloia/platform-modules/compare/aws-eks-addons-v0.9.1...aws-eks-addons-v0.10.0) (2026-12-23)
+
+
+### Features
+
+* **aws-eks-addons:** optional load balancer attributes for the nginx connector ALBs ([#484](https://github.com/kloia/platform-modules/issues/484)) ([b0e531e](https://github.com/kloia/platform-modules/commit/b0e531e017654055758194d62f1b03c5b8e5edd5))
+
+## [0.9.1](https://github.com/kloia/platform-modules/compare/aws-eks-addons-v0.9.0...aws-eks-addons-v0.9.1) (2026-11-18)
+
+
+### Bug Fixes
+
+* **aws-eks-addons:** pass session_name to the karpenter submodule provider ([#465](https://github.com/kloia/platform-modules/issues/465)) ([788fa46](https://github.com/kloia/platform-modules/commit/788fa463caf0aa830517f18cad92595f65c2bad6))
+
+## [0.9.0](https://github.com/kloia/platform-modules/compare/aws-eks-addons-v0.8.0...aws-eks-addons-v0.9.0) (2026-11-18)
+
+
+### Features
+
+* **eks:** optional session_name for cluster token and provider role sessions ([#458](https://github.com/kloia/platform-modules/issues/458)) ([d8b7491](https://github.com/kloia/platform-modules/commit/d8b74914ca094aca7762f3d8b892ee823f82dfb0))
+
 ## [0.8.0](https://github.com/kloia/platform-modules/compare/aws-eks-addons-v0.7.1...aws-eks-addons-v0.8.0) (2026-09-02)
 
 

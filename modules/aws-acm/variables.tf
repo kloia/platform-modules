@@ -76,7 +76,7 @@ variable "validation_record_fqdns" {
 }
 
 variable "zone_id" {
-  description = "The ID of the hosted zone to contain this record. Required when validating via Route53"
+  description = "The ID of the hosted zone for the validation records. Empty looks the zone up by domain_name"
   type        = string
   default     = ""
 }

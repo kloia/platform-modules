@@ -2,13 +2,15 @@
 
 locals {
   environment = var.environment
+  # Defaults to "<environment>-eks" so existing callers plan no change.
+  cluster_name = coalesce(var.cluster_name, "${local.environment}-eks")
 }
 
 module "karpenter" {
 
   source = "git::https://github.com/terraform-aws-modules/terraform-aws-eks.git//modules/karpenter?ref=v20.31.0"
 
-  cluster_name = "${local.environment}-eks"
+  cluster_name = local.cluster_name
 
   create = var.deploy_karpenter
 
@@ -25,9 +27,8 @@ module "karpenter" {
   # Extra controller permissions; newer Karpenter releases need some the v20 policy lacks
   iam_policy_statements = var.karpenter_controller_iam_policy_statements
 
-  node_iam_role_additional_policies = {
-    AmazonEBSCSIDriverPolicy = "arn:aws:iam::aws:policy/service-role/AmazonEBSCSIDriverPolicy"
-  }
+  node_iam_role_additional_policies = var.node_iam_role_additional_policies
+  node_iam_role_attach_cni_policy   = var.node_iam_role_attach_cni_policy
 
 }
 

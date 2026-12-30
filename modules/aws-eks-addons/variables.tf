@@ -101,6 +101,12 @@ variable "assume_role_arn" {
   type        = string
 }
 
+variable "session_name" {
+  description = "Session name used when assuming the role(s) for cluster access, for roles whose trust requires one. Null keeps `aws eks get-token --role-arn`, whose session name is always EKSGetTokenAuth"
+  type        = string
+  default     = null
+}
+
 variable "deploy_aws_loadbalancer" {
   description = "Deploy AWS Loadbalancer flag"
   type        = bool
@@ -584,6 +590,12 @@ variable "alb_extra_annotations" {
 
 variable "internal_alb_extra_annotations" {
   description = "Extra annotations merged last into the internal nginx connector ingress. Same semantics as alb_extra_annotations."
+  type        = map(string)
+  default     = {}
+}
+
+variable "alb_load_balancer_attributes" {
+  description = "Load balancer attributes applied to the ALBs created for the nginx ingress connectors, for example access_logs.s3.enabled, access_logs.s3.bucket and access_logs.s3.prefix. Rendered into the alb.ingress.kubernetes.io/load-balancer-attributes annotation on both the external and internal connector ingresses. Empty by default (the annotation is not set)."
   type        = map(string)
   default     = {}
 }

@@ -190,13 +190,28 @@ resource "aws_wafv2_web_acl" "waf_acl" {
                             name = lower(lookup(single_header.value, "name"))
                           }
                         }
+                        dynamic "ja3_fingerprint" {
+                          for_each = length(lookup(field_to_match.value, "ja3_fingerprint", {})) == 0 ? [] : [lookup(field_to_match.value, "ja3_fingerprint")]
+                          content {
+                            fallback_behavior = lookup(ja3_fingerprint.value, "fallback_behavior")
+                          }
+                        }
+                        dynamic "ja4_fingerprint" {
+                          for_each = length(lookup(field_to_match.value, "ja4_fingerprint", {})) == 0 ? [] : [lookup(field_to_match.value, "ja4_fingerprint")]
+                          content {
+                            fallback_behavior = lookup(ja4_fingerprint.value, "fallback_behavior")
+                          }
+                        }
                       }
                     }
                     positional_constraint = lookup(byte_match_statement.value, "positional_constraint")
                     search_string         = lookup(byte_match_statement.value, "search_string")
-                    text_transformation {
-                      priority = lookup(byte_match_statement.value, "priority")
-                      type     = lookup(byte_match_statement.value, "type")
+                    dynamic "text_transformation" {
+                      for_each = try(byte_match_statement.value.text_transformations, [{ priority = lookup(byte_match_statement.value, "priority"), type = lookup(byte_match_statement.value, "type") }])
+                      content {
+                        priority = text_transformation.value.priority
+                        type     = text_transformation.value.type
+                      }
                     }
                   }
                 }
@@ -261,13 +276,28 @@ resource "aws_wafv2_web_acl" "waf_acl" {
                                   name = lower(lookup(single_header.value, "name"))
                                 }
                               }
+                              dynamic "ja3_fingerprint" {
+                                for_each = length(lookup(field_to_match.value, "ja3_fingerprint", {})) == 0 ? [] : [lookup(field_to_match.value, "ja3_fingerprint")]
+                                content {
+                                  fallback_behavior = lookup(ja3_fingerprint.value, "fallback_behavior")
+                                }
+                              }
+                              dynamic "ja4_fingerprint" {
+                                for_each = length(lookup(field_to_match.value, "ja4_fingerprint", {})) == 0 ? [] : [lookup(field_to_match.value, "ja4_fingerprint")]
+                                content {
+                                  fallback_behavior = lookup(ja4_fingerprint.value, "fallback_behavior")
+                                }
+                              }
                             }
                           }
                           positional_constraint = lookup(byte_match_statement.value, "positional_constraint")
                           search_string         = lookup(byte_match_statement.value, "search_string")
-                          text_transformation {
-                            priority = lookup(byte_match_statement.value, "priority")
-                            type     = lookup(byte_match_statement.value, "type")
+                          dynamic "text_transformation" {
+                            for_each = try(byte_match_statement.value.text_transformations, [{ priority = lookup(byte_match_statement.value, "priority"), type = lookup(byte_match_statement.value, "type") }])
+                            content {
+                              priority = text_transformation.value.priority
+                              type     = text_transformation.value.type
+                            }
                           }
                         }
                       }
@@ -323,9 +353,12 @@ resource "aws_wafv2_web_acl" "waf_acl" {
                               }
                             }
                           }
-                          text_transformation {
-                            priority = lookup(regex_pattern_set_reference_statement.value, "priority")
-                            type     = lookup(regex_pattern_set_reference_statement.value, "type")
+                          dynamic "text_transformation" {
+                            for_each = try(regex_pattern_set_reference_statement.value.text_transformations, [{ priority = lookup(regex_pattern_set_reference_statement.value, "priority"), type = lookup(regex_pattern_set_reference_statement.value, "type") }])
+                            content {
+                              priority = text_transformation.value.priority
+                              type     = text_transformation.value.type
+                            }
                           }
                         }
                       }
@@ -374,13 +407,28 @@ resource "aws_wafv2_web_acl" "waf_acl" {
                                     name = lower(lookup(single_header.value, "name"))
                                   }
                                 }
+                                dynamic "ja3_fingerprint" {
+                                  for_each = length(lookup(field_to_match.value, "ja3_fingerprint", {})) == 0 ? [] : [lookup(field_to_match.value, "ja3_fingerprint")]
+                                  content {
+                                    fallback_behavior = lookup(ja3_fingerprint.value, "fallback_behavior")
+                                  }
+                                }
+                                dynamic "ja4_fingerprint" {
+                                  for_each = length(lookup(field_to_match.value, "ja4_fingerprint", {})) == 0 ? [] : [lookup(field_to_match.value, "ja4_fingerprint")]
+                                  content {
+                                    fallback_behavior = lookup(ja4_fingerprint.value, "fallback_behavior")
+                                  }
+                                }
                               }
                             }
                             positional_constraint = lookup(byte_match_statement.value, "positional_constraint")
                             search_string         = lookup(byte_match_statement.value, "search_string")
-                            text_transformation {
-                              priority = lookup(byte_match_statement.value, "priority")
-                              type     = lookup(byte_match_statement.value, "type")
+                            dynamic "text_transformation" {
+                              for_each = try(byte_match_statement.value.text_transformations, [{ priority = lookup(byte_match_statement.value, "priority"), type = lookup(byte_match_statement.value, "type") }])
+                              content {
+                                priority = text_transformation.value.priority
+                                type     = text_transformation.value.type
+                              }
                             }
                           }
                         }
@@ -444,9 +492,12 @@ resource "aws_wafv2_web_acl" "waf_acl" {
                                 }
                               }
                             }
-                            text_transformation {
-                              priority = lookup(regex_pattern_set_reference_statement.value, "priority")
-                              type     = lookup(regex_pattern_set_reference_statement.value, "type")
+                            dynamic "text_transformation" {
+                              for_each = try(regex_pattern_set_reference_statement.value.text_transformations, [{ priority = lookup(regex_pattern_set_reference_statement.value, "priority"), type = lookup(regex_pattern_set_reference_statement.value, "type") }])
+                              content {
+                                priority = text_transformation.value.priority
+                                type     = text_transformation.value.type
+                              }
                             }
                           }
                         }
@@ -495,13 +546,28 @@ resource "aws_wafv2_web_acl" "waf_acl" {
                                           name = lower(lookup(single_header.value, "name"))
                                         }
                                       }
+                                      dynamic "ja3_fingerprint" {
+                                        for_each = length(lookup(field_to_match.value, "ja3_fingerprint", {})) == 0 ? [] : [lookup(field_to_match.value, "ja3_fingerprint")]
+                                        content {
+                                          fallback_behavior = lookup(ja3_fingerprint.value, "fallback_behavior")
+                                        }
+                                      }
+                                      dynamic "ja4_fingerprint" {
+                                        for_each = length(lookup(field_to_match.value, "ja4_fingerprint", {})) == 0 ? [] : [lookup(field_to_match.value, "ja4_fingerprint")]
+                                        content {
+                                          fallback_behavior = lookup(ja4_fingerprint.value, "fallback_behavior")
+                                        }
+                                      }
                                     }
                                   }
                                   positional_constraint = lookup(byte_match_statement.value, "positional_constraint")
                                   search_string         = lookup(byte_match_statement.value, "search_string")
-                                  text_transformation {
-                                    priority = lookup(byte_match_statement.value, "priority")
-                                    type     = lookup(byte_match_statement.value, "type")
+                                  dynamic "text_transformation" {
+                                    for_each = try(byte_match_statement.value.text_transformations, [{ priority = lookup(byte_match_statement.value, "priority"), type = lookup(byte_match_statement.value, "type") }])
+                                    content {
+                                      priority = text_transformation.value.priority
+                                      type     = text_transformation.value.type
+                                    }
                                   }
                                 }
                               }
@@ -566,9 +632,12 @@ resource "aws_wafv2_web_acl" "waf_acl" {
                                       }
                                     }
                                   }
-                                  text_transformation {
-                                    priority = lookup(regex_pattern_set_reference_statement.value, "priority")
-                                    type     = lookup(regex_pattern_set_reference_statement.value, "type")
+                                  dynamic "text_transformation" {
+                                    for_each = try(regex_pattern_set_reference_statement.value.text_transformations, [{ priority = lookup(regex_pattern_set_reference_statement.value, "priority"), type = lookup(regex_pattern_set_reference_statement.value, "type") }])
+                                    content {
+                                      priority = text_transformation.value.priority
+                                      type     = text_transformation.value.type
+                                    }
                                   }
                                 }
                               }
@@ -612,9 +681,12 @@ resource "aws_wafv2_web_acl" "waf_acl" {
                             }
                             comparison_operator = lookup(size_constraint_statement.value, "comparison_operator")
                             size                = lookup(size_constraint_statement.value, "size")
-                            text_transformation {
-                              priority = lookup(size_constraint_statement.value, "priority")
-                              type     = lookup(size_constraint_statement.value, "type")
+                            dynamic "text_transformation" {
+                              for_each = try(size_constraint_statement.value.text_transformations, [{ priority = lookup(size_constraint_statement.value, "priority"), type = lookup(size_constraint_statement.value, "type") }])
+                              content {
+                                priority = text_transformation.value.priority
+                                type     = text_transformation.value.type
+                              }
                             }
                           }
                         }
@@ -667,13 +739,28 @@ resource "aws_wafv2_web_acl" "waf_acl" {
                                     name = lower(lookup(single_header.value, "name"))
                                   }
                                 }
+                                dynamic "ja3_fingerprint" {
+                                  for_each = length(lookup(field_to_match.value, "ja3_fingerprint", {})) == 0 ? [] : [lookup(field_to_match.value, "ja3_fingerprint")]
+                                  content {
+                                    fallback_behavior = lookup(ja3_fingerprint.value, "fallback_behavior")
+                                  }
+                                }
+                                dynamic "ja4_fingerprint" {
+                                  for_each = length(lookup(field_to_match.value, "ja4_fingerprint", {})) == 0 ? [] : [lookup(field_to_match.value, "ja4_fingerprint")]
+                                  content {
+                                    fallback_behavior = lookup(ja4_fingerprint.value, "fallback_behavior")
+                                  }
+                                }
                               }
                             }
                             positional_constraint = lookup(byte_match_statement.value, "positional_constraint")
                             search_string         = lookup(byte_match_statement.value, "search_string")
-                            text_transformation {
-                              priority = lookup(byte_match_statement.value, "priority")
-                              type     = lookup(byte_match_statement.value, "type")
+                            dynamic "text_transformation" {
+                              for_each = try(byte_match_statement.value.text_transformations, [{ priority = lookup(byte_match_statement.value, "priority"), type = lookup(byte_match_statement.value, "type") }])
+                              content {
+                                priority = text_transformation.value.priority
+                                type     = text_transformation.value.type
+                              }
                             }
                           }
                         }
@@ -737,9 +824,12 @@ resource "aws_wafv2_web_acl" "waf_acl" {
                                 }
                               }
                             }
-                            text_transformation {
-                              priority = lookup(regex_pattern_set_reference_statement.value, "priority")
-                              type     = lookup(regex_pattern_set_reference_statement.value, "type")
+                            dynamic "text_transformation" {
+                              for_each = try(regex_pattern_set_reference_statement.value.text_transformations, [{ priority = lookup(regex_pattern_set_reference_statement.value, "priority"), type = lookup(regex_pattern_set_reference_statement.value, "type") }])
+                              content {
+                                priority = text_transformation.value.priority
+                                type     = text_transformation.value.type
+                              }
                             }
                           }
                         }
@@ -834,14 +924,29 @@ resource "aws_wafv2_web_acl" "waf_acl" {
                     name = lower(lookup(single_header.value, "name"))
                   }
                 }
+                dynamic "ja3_fingerprint" {
+                  for_each = length(lookup(field_to_match.value, "ja3_fingerprint", {})) == 0 ? [] : [lookup(field_to_match.value, "ja3_fingerprint")]
+                  content {
+                    fallback_behavior = lookup(ja3_fingerprint.value, "fallback_behavior")
+                  }
+                }
+                dynamic "ja4_fingerprint" {
+                  for_each = length(lookup(field_to_match.value, "ja4_fingerprint", {})) == 0 ? [] : [lookup(field_to_match.value, "ja4_fingerprint")]
+                  content {
+                    fallback_behavior = lookup(ja4_fingerprint.value, "fallback_behavior")
+                  }
+                }
               }
             }
             positional_constraint = lookup(byte_match_statement.value, "positional_constraint")
             search_string         = lookup(byte_match_statement.value, "search_string")
 
-            text_transformation {
-              priority = lookup(byte_match_statement.value, "priority")
-              type     = lookup(byte_match_statement.value, "type")
+            dynamic "text_transformation" {
+              for_each = try(byte_match_statement.value.text_transformations, [{ priority = lookup(byte_match_statement.value, "priority"), type = lookup(byte_match_statement.value, "type") }])
+              content {
+                priority = text_transformation.value.priority
+                type     = text_transformation.value.type
+              }
             }
 
           }
@@ -896,9 +1001,12 @@ resource "aws_wafv2_web_acl" "waf_acl" {
                 }
               }
             }
-            text_transformation {
-              priority = lookup(regex_match_statement.value, "priority")
-              type     = lookup(regex_match_statement.value, "type")
+            dynamic "text_transformation" {
+              for_each = try(regex_match_statement.value.text_transformations, [{ priority = lookup(regex_match_statement.value, "priority"), type = lookup(regex_match_statement.value, "type") }])
+              content {
+                priority = text_transformation.value.priority
+                type     = text_transformation.value.type
+              }
             }
           }
         }
@@ -953,9 +1061,12 @@ resource "aws_wafv2_web_acl" "waf_acl" {
                 }
               }
             }
-            text_transformation {
-              priority = lookup(regex_pattern_set_reference_statement.value, "priority")
-              type     = lookup(regex_pattern_set_reference_statement.value, "type")
+            dynamic "text_transformation" {
+              for_each = try(regex_pattern_set_reference_statement.value.text_transformations, [{ priority = lookup(regex_pattern_set_reference_statement.value, "priority"), type = lookup(regex_pattern_set_reference_statement.value, "type") }])
+              content {
+                priority = text_transformation.value.priority
+                type     = text_transformation.value.type
+              }
             }
           }
         }
@@ -996,9 +1107,12 @@ resource "aws_wafv2_web_acl" "waf_acl" {
             }
             comparison_operator = lookup(size_constraint_statement.value, "comparison_operator")
             size                = lookup(size_constraint_statement.value, "size")
-            text_transformation {
-              priority = lookup(size_constraint_statement.value, "priority")
-              type     = lookup(size_constraint_statement.value, "type")
+            dynamic "text_transformation" {
+              for_each = try(size_constraint_statement.value.text_transformations, [{ priority = lookup(size_constraint_statement.value, "priority"), type = lookup(size_constraint_statement.value, "type") }])
+              content {
+                priority = text_transformation.value.priority
+                type     = text_transformation.value.type
+              }
             }
           }
         }
@@ -1053,13 +1167,28 @@ resource "aws_wafv2_web_acl" "waf_acl" {
                             name = lower(lookup(single_header.value, "name"))
                           }
                         }
+                        dynamic "ja3_fingerprint" {
+                          for_each = length(lookup(field_to_match.value, "ja3_fingerprint", {})) == 0 ? [] : [lookup(field_to_match.value, "ja3_fingerprint")]
+                          content {
+                            fallback_behavior = lookup(ja3_fingerprint.value, "fallback_behavior")
+                          }
+                        }
+                        dynamic "ja4_fingerprint" {
+                          for_each = length(lookup(field_to_match.value, "ja4_fingerprint", {})) == 0 ? [] : [lookup(field_to_match.value, "ja4_fingerprint")]
+                          content {
+                            fallback_behavior = lookup(ja4_fingerprint.value, "fallback_behavior")
+                          }
+                        }
                       }
                     }
                     positional_constraint = lookup(byte_match_statement.value, "positional_constraint")
                     search_string         = lookup(byte_match_statement.value, "search_string")
-                    text_transformation {
-                      priority = lookup(byte_match_statement.value, "priority")
-                      type     = lookup(byte_match_statement.value, "type")
+                    dynamic "text_transformation" {
+                      for_each = try(byte_match_statement.value.text_transformations, [{ priority = lookup(byte_match_statement.value, "priority"), type = lookup(byte_match_statement.value, "type") }])
+                      content {
+                        priority = text_transformation.value.priority
+                        type     = text_transformation.value.type
+                      }
                     }
                   }
                 }
@@ -1124,9 +1253,12 @@ resource "aws_wafv2_web_acl" "waf_acl" {
                         }
                       }
                     }
-                    text_transformation {
-                      priority = lookup(regex_pattern_set_reference_statement.value, "priority")
-                      type     = lookup(regex_pattern_set_reference_statement.value, "type")
+                    dynamic "text_transformation" {
+                      for_each = try(regex_pattern_set_reference_statement.value.text_transformations, [{ priority = lookup(regex_pattern_set_reference_statement.value, "priority"), type = lookup(regex_pattern_set_reference_statement.value, "type") }])
+                      content {
+                        priority = text_transformation.value.priority
+                        type     = text_transformation.value.type
+                      }
                     }
                   }
                 }
@@ -1176,13 +1308,28 @@ resource "aws_wafv2_web_acl" "waf_acl" {
                                   name = lower(lookup(single_header.value, "name"))
                                 }
                               }
+                              dynamic "ja3_fingerprint" {
+                                for_each = length(lookup(field_to_match.value, "ja3_fingerprint", {})) == 0 ? [] : [lookup(field_to_match.value, "ja3_fingerprint")]
+                                content {
+                                  fallback_behavior = lookup(ja3_fingerprint.value, "fallback_behavior")
+                                }
+                              }
+                              dynamic "ja4_fingerprint" {
+                                for_each = length(lookup(field_to_match.value, "ja4_fingerprint", {})) == 0 ? [] : [lookup(field_to_match.value, "ja4_fingerprint")]
+                                content {
+                                  fallback_behavior = lookup(ja4_fingerprint.value, "fallback_behavior")
+                                }
+                              }
                             }
                           }
                           positional_constraint = lookup(byte_match_statement.value, "positional_constraint")
                           search_string         = lookup(byte_match_statement.value, "search_string")
-                          text_transformation {
-                            priority = lookup(byte_match_statement.value, "priority")
-                            type     = lookup(byte_match_statement.value, "type")
+                          dynamic "text_transformation" {
+                            for_each = try(byte_match_statement.value.text_transformations, [{ priority = lookup(byte_match_statement.value, "priority"), type = lookup(byte_match_statement.value, "type") }])
+                            content {
+                              priority = text_transformation.value.priority
+                              type     = text_transformation.value.type
+                            }
                           }
                         }
                       }
@@ -1255,13 +1402,28 @@ resource "aws_wafv2_web_acl" "waf_acl" {
                                     name = lower(lookup(single_header.value, "name"))
                                   }
                                 }
+                                dynamic "ja3_fingerprint" {
+                                  for_each = length(lookup(field_to_match.value, "ja3_fingerprint", {})) == 0 ? [] : [lookup(field_to_match.value, "ja3_fingerprint")]
+                                  content {
+                                    fallback_behavior = lookup(ja3_fingerprint.value, "fallback_behavior")
+                                  }
+                                }
+                                dynamic "ja4_fingerprint" {
+                                  for_each = length(lookup(field_to_match.value, "ja4_fingerprint", {})) == 0 ? [] : [lookup(field_to_match.value, "ja4_fingerprint")]
+                                  content {
+                                    fallback_behavior = lookup(ja4_fingerprint.value, "fallback_behavior")
+                                  }
+                                }
                               }
                             }
                             positional_constraint = lookup(byte_match_statement.value, "positional_constraint")
                             search_string         = lookup(byte_match_statement.value, "search_string")
-                            text_transformation {
-                              priority = lookup(byte_match_statement.value, "priority")
-                              type     = lookup(byte_match_statement.value, "type")
+                            dynamic "text_transformation" {
+                              for_each = try(byte_match_statement.value.text_transformations, [{ priority = lookup(byte_match_statement.value, "priority"), type = lookup(byte_match_statement.value, "type") }])
+                              content {
+                                priority = text_transformation.value.priority
+                                type     = text_transformation.value.type
+                              }
                             }
                           }
                         }
@@ -1347,13 +1509,28 @@ resource "aws_wafv2_web_acl" "waf_acl" {
                                           name = lower(lookup(single_header.value, "name"))
                                         }
                                       }
+                                      dynamic "ja3_fingerprint" {
+                                        for_each = length(lookup(field_to_match.value, "ja3_fingerprint", {})) == 0 ? [] : [lookup(field_to_match.value, "ja3_fingerprint")]
+                                        content {
+                                          fallback_behavior = lookup(ja3_fingerprint.value, "fallback_behavior")
+                                        }
+                                      }
+                                      dynamic "ja4_fingerprint" {
+                                        for_each = length(lookup(field_to_match.value, "ja4_fingerprint", {})) == 0 ? [] : [lookup(field_to_match.value, "ja4_fingerprint")]
+                                        content {
+                                          fallback_behavior = lookup(ja4_fingerprint.value, "fallback_behavior")
+                                        }
+                                      }
                                     }
                                   }
                                   positional_constraint = lookup(byte_match_statement.value, "positional_constraint")
                                   search_string         = lookup(byte_match_statement.value, "search_string")
-                                  text_transformation {
-                                    priority = lookup(byte_match_statement.value, "priority")
-                                    type     = lookup(byte_match_statement.value, "type")
+                                  dynamic "text_transformation" {
+                                    for_each = try(byte_match_statement.value.text_transformations, [{ priority = lookup(byte_match_statement.value, "priority"), type = lookup(byte_match_statement.value, "type") }])
+                                    content {
+                                      priority = text_transformation.value.priority
+                                      type     = text_transformation.value.type
+                                    }
                                   }
                                 }
                               }
@@ -1430,13 +1607,28 @@ resource "aws_wafv2_web_acl" "waf_acl" {
                                     name = lower(lookup(single_header.value, "name"))
                                   }
                                 }
+                                dynamic "ja3_fingerprint" {
+                                  for_each = length(lookup(field_to_match.value, "ja3_fingerprint", {})) == 0 ? [] : [lookup(field_to_match.value, "ja3_fingerprint")]
+                                  content {
+                                    fallback_behavior = lookup(ja3_fingerprint.value, "fallback_behavior")
+                                  }
+                                }
+                                dynamic "ja4_fingerprint" {
+                                  for_each = length(lookup(field_to_match.value, "ja4_fingerprint", {})) == 0 ? [] : [lookup(field_to_match.value, "ja4_fingerprint")]
+                                  content {
+                                    fallback_behavior = lookup(ja4_fingerprint.value, "fallback_behavior")
+                                  }
+                                }
                               }
                             }
                             positional_constraint = lookup(byte_match_statement.value, "positional_constraint")
                             search_string         = lookup(byte_match_statement.value, "search_string")
-                            text_transformation {
-                              priority = lookup(byte_match_statement.value, "priority")
-                              type     = lookup(byte_match_statement.value, "type")
+                            dynamic "text_transformation" {
+                              for_each = try(byte_match_statement.value.text_transformations, [{ priority = lookup(byte_match_statement.value, "priority"), type = lookup(byte_match_statement.value, "type") }])
+                              content {
+                                priority = text_transformation.value.priority
+                                type     = text_transformation.value.type
+                              }
                             }
                           }
                         }
@@ -1511,13 +1703,28 @@ resource "aws_wafv2_web_acl" "waf_acl" {
                                           name = lower(lookup(single_header.value, "name"))
                                         }
                                       }
+                                      dynamic "ja3_fingerprint" {
+                                        for_each = length(lookup(field_to_match.value, "ja3_fingerprint", {})) == 0 ? [] : [lookup(field_to_match.value, "ja3_fingerprint")]
+                                        content {
+                                          fallback_behavior = lookup(ja3_fingerprint.value, "fallback_behavior")
+                                        }
+                                      }
+                                      dynamic "ja4_fingerprint" {
+                                        for_each = length(lookup(field_to_match.value, "ja4_fingerprint", {})) == 0 ? [] : [lookup(field_to_match.value, "ja4_fingerprint")]
+                                        content {
+                                          fallback_behavior = lookup(ja4_fingerprint.value, "fallback_behavior")
+                                        }
+                                      }
                                     }
                                   }
                                   positional_constraint = lookup(byte_match_statement.value, "positional_constraint")
                                   search_string         = lookup(byte_match_statement.value, "search_string")
-                                  text_transformation {
-                                    priority = lookup(byte_match_statement.value, "priority")
-                                    type     = lookup(byte_match_statement.value, "type")
+                                  dynamic "text_transformation" {
+                                    for_each = try(byte_match_statement.value.text_transformations, [{ priority = lookup(byte_match_statement.value, "priority"), type = lookup(byte_match_statement.value, "type") }])
+                                    content {
+                                      priority = text_transformation.value.priority
+                                      type     = text_transformation.value.type
+                                    }
                                   }
                                 }
                               }
@@ -1596,13 +1803,28 @@ resource "aws_wafv2_web_acl" "waf_acl" {
                           name = lower(lookup(single_header.value, "name"))
                         }
                       }
+                      dynamic "ja3_fingerprint" {
+                        for_each = length(lookup(field_to_match.value, "ja3_fingerprint", {})) == 0 ? [] : [lookup(field_to_match.value, "ja3_fingerprint")]
+                        content {
+                          fallback_behavior = lookup(ja3_fingerprint.value, "fallback_behavior")
+                        }
+                      }
+                      dynamic "ja4_fingerprint" {
+                        for_each = length(lookup(field_to_match.value, "ja4_fingerprint", {})) == 0 ? [] : [lookup(field_to_match.value, "ja4_fingerprint")]
+                        content {
+                          fallback_behavior = lookup(ja4_fingerprint.value, "fallback_behavior")
+                        }
+                      }
                     }
                   }
                   positional_constraint = lookup(byte_match_statement.value, "positional_constraint")
                   search_string         = lookup(byte_match_statement.value, "search_string")
-                  text_transformation {
-                    priority = lookup(byte_match_statement.value, "priority")
-                    type     = lookup(byte_match_statement.value, "type")
+                  dynamic "text_transformation" {
+                    for_each = try(byte_match_statement.value.text_transformations, [{ priority = lookup(byte_match_statement.value, "priority"), type = lookup(byte_match_statement.value, "type") }])
+                    content {
+                      priority = text_transformation.value.priority
+                      type     = text_transformation.value.type
+                    }
                   }
                 }
               }
@@ -1658,9 +1880,12 @@ resource "aws_wafv2_web_acl" "waf_acl" {
                       }
                     }
                   }
-                  text_transformation {
-                    priority = lookup(regex_match_statement.value, "priority")
-                    type     = lookup(regex_match_statement.value, "type")
+                  dynamic "text_transformation" {
+                    for_each = try(regex_match_statement.value.text_transformations, [{ priority = lookup(regex_match_statement.value, "priority"), type = lookup(regex_match_statement.value, "type") }])
+                    content {
+                      priority = text_transformation.value.priority
+                      type     = text_transformation.value.type
+                    }
                   }
                 }
               }
@@ -1718,9 +1943,12 @@ resource "aws_wafv2_web_acl" "waf_acl" {
                       }
                     }
                   }
-                  text_transformation {
-                    priority = lookup(regex_pattern_set_reference_statement.value, "priority")
-                    type     = lookup(regex_pattern_set_reference_statement.value, "type")
+                  dynamic "text_transformation" {
+                    for_each = try(regex_pattern_set_reference_statement.value.text_transformations, [{ priority = lookup(regex_pattern_set_reference_statement.value, "priority"), type = lookup(regex_pattern_set_reference_statement.value, "type") }])
+                    content {
+                      priority = text_transformation.value.priority
+                      type     = text_transformation.value.type
+                    }
                   }
                 }
               }
@@ -1770,13 +1998,28 @@ resource "aws_wafv2_web_acl" "waf_acl" {
                             name = lower(lookup(single_header.value, "name"))
                           }
                         }
+                        dynamic "ja3_fingerprint" {
+                          for_each = length(lookup(field_to_match.value, "ja3_fingerprint", {})) == 0 ? [] : [lookup(field_to_match.value, "ja3_fingerprint")]
+                          content {
+                            fallback_behavior = lookup(ja3_fingerprint.value, "fallback_behavior")
+                          }
+                        }
+                        dynamic "ja4_fingerprint" {
+                          for_each = length(lookup(field_to_match.value, "ja4_fingerprint", {})) == 0 ? [] : [lookup(field_to_match.value, "ja4_fingerprint")]
+                          content {
+                            fallback_behavior = lookup(ja4_fingerprint.value, "fallback_behavior")
+                          }
+                        }
                       }
                     }
                     positional_constraint = lookup(byte_match_statement.value, "positional_constraint")
                     search_string         = lookup(byte_match_statement.value, "search_string")
-                    text_transformation {
-                      priority = lookup(byte_match_statement.value, "priority")
-                      type     = lookup(byte_match_statement.value, "type")
+                    dynamic "text_transformation" {
+                      for_each = try(byte_match_statement.value.text_transformations, [{ priority = lookup(byte_match_statement.value, "priority"), type = lookup(byte_match_statement.value, "type") }])
+                      content {
+                        priority = text_transformation.value.priority
+                        type     = text_transformation.value.type
+                      }
                     }
                   }
                 }
@@ -1849,9 +2092,12 @@ resource "aws_wafv2_web_acl" "waf_acl" {
                         }
                       }
                     }
-                    text_transformation {
-                      priority = lookup(regex_pattern_set_reference_statement.value, "priority")
-                      type     = lookup(regex_pattern_set_reference_statement.value, "type")
+                    dynamic "text_transformation" {
+                      for_each = try(regex_pattern_set_reference_statement.value.text_transformations, [{ priority = lookup(regex_pattern_set_reference_statement.value, "priority"), type = lookup(regex_pattern_set_reference_statement.value, "type") }])
+                      content {
+                        priority = text_transformation.value.priority
+                        type     = text_transformation.value.type
+                      }
                     }
                   }
                 }
@@ -1895,13 +2141,28 @@ resource "aws_wafv2_web_acl" "waf_acl" {
                                   name = lower(lookup(single_header.value, "name"))
                                 }
                               }
+                              dynamic "ja3_fingerprint" {
+                                for_each = length(lookup(field_to_match.value, "ja3_fingerprint", {})) == 0 ? [] : [lookup(field_to_match.value, "ja3_fingerprint")]
+                                content {
+                                  fallback_behavior = lookup(ja3_fingerprint.value, "fallback_behavior")
+                                }
+                              }
+                              dynamic "ja4_fingerprint" {
+                                for_each = length(lookup(field_to_match.value, "ja4_fingerprint", {})) == 0 ? [] : [lookup(field_to_match.value, "ja4_fingerprint")]
+                                content {
+                                  fallback_behavior = lookup(ja4_fingerprint.value, "fallback_behavior")
+                                }
+                              }
                             }
                           }
                           positional_constraint = lookup(byte_match_statement.value, "positional_constraint")
                           search_string         = lookup(byte_match_statement.value, "search_string")
-                          text_transformation {
-                            priority = lookup(byte_match_statement.value, "priority")
-                            type     = lookup(byte_match_statement.value, "type")
+                          dynamic "text_transformation" {
+                            for_each = try(byte_match_statement.value.text_transformations, [{ priority = lookup(byte_match_statement.value, "priority"), type = lookup(byte_match_statement.value, "type") }])
+                            content {
+                              priority = text_transformation.value.priority
+                              type     = text_transformation.value.type
+                            }
                           }
                         }
                       }
@@ -1983,9 +2244,12 @@ resource "aws_wafv2_web_acl" "waf_acl" {
                     }
                     comparison_operator = lookup(size_constraint_statement.value, "comparison_operator")
                     size                = lookup(size_constraint_statement.value, "size")
-                    text_transformation {
-                      priority = lookup(size_constraint_statement.value, "priority")
-                      type     = lookup(size_constraint_statement.value, "type")
+                    dynamic "text_transformation" {
+                      for_each = try(size_constraint_statement.value.text_transformations, [{ priority = lookup(size_constraint_statement.value, "priority"), type = lookup(size_constraint_statement.value, "type") }])
+                      content {
+                        priority = text_transformation.value.priority
+                        type     = text_transformation.value.type
+                      }
                     }
                   }
                 }
@@ -2035,13 +2299,28 @@ resource "aws_wafv2_web_acl" "waf_acl" {
                                     name = lower(lookup(single_header.value, "name"))
                                   }
                                 }
+                                dynamic "ja3_fingerprint" {
+                                  for_each = length(lookup(field_to_match.value, "ja3_fingerprint", {})) == 0 ? [] : [lookup(field_to_match.value, "ja3_fingerprint")]
+                                  content {
+                                    fallback_behavior = lookup(ja3_fingerprint.value, "fallback_behavior")
+                                  }
+                                }
+                                dynamic "ja4_fingerprint" {
+                                  for_each = length(lookup(field_to_match.value, "ja4_fingerprint", {})) == 0 ? [] : [lookup(field_to_match.value, "ja4_fingerprint")]
+                                  content {
+                                    fallback_behavior = lookup(ja4_fingerprint.value, "fallback_behavior")
+                                  }
+                                }
                               }
                             }
                             positional_constraint = lookup(byte_match_statement.value, "positional_constraint")
                             search_string         = lookup(byte_match_statement.value, "search_string")
-                            text_transformation {
-                              priority = lookup(byte_match_statement.value, "priority")
-                              type     = lookup(byte_match_statement.value, "type")
+                            dynamic "text_transformation" {
+                              for_each = try(byte_match_statement.value.text_transformations, [{ priority = lookup(byte_match_statement.value, "priority"), type = lookup(byte_match_statement.value, "type") }])
+                              content {
+                                priority = text_transformation.value.priority
+                                type     = text_transformation.value.type
+                              }
                             }
                           }
                         }
@@ -2096,13 +2375,28 @@ resource "aws_wafv2_web_acl" "waf_acl" {
                             name = lower(lookup(single_header.value, "name"))
                           }
                         }
+                        dynamic "ja3_fingerprint" {
+                          for_each = length(lookup(field_to_match.value, "ja3_fingerprint", {})) == 0 ? [] : [lookup(field_to_match.value, "ja3_fingerprint")]
+                          content {
+                            fallback_behavior = lookup(ja3_fingerprint.value, "fallback_behavior")
+                          }
+                        }
+                        dynamic "ja4_fingerprint" {
+                          for_each = length(lookup(field_to_match.value, "ja4_fingerprint", {})) == 0 ? [] : [lookup(field_to_match.value, "ja4_fingerprint")]
+                          content {
+                            fallback_behavior = lookup(ja4_fingerprint.value, "fallback_behavior")
+                          }
+                        }
                       }
                     }
                     positional_constraint = lookup(byte_match_statement.value, "positional_constraint")
                     search_string         = lookup(byte_match_statement.value, "search_string")
-                    text_transformation {
-                      priority = lookup(byte_match_statement.value, "priority")
-                      type     = lookup(byte_match_statement.value, "type")
+                    dynamic "text_transformation" {
+                      for_each = try(byte_match_statement.value.text_transformations, [{ priority = lookup(byte_match_statement.value, "priority"), type = lookup(byte_match_statement.value, "type") }])
+                      content {
+                        priority = text_transformation.value.priority
+                        type     = text_transformation.value.type
+                      }
                     }
                   }
                 }
@@ -2175,9 +2469,12 @@ resource "aws_wafv2_web_acl" "waf_acl" {
                         }
                       }
                     }
-                    text_transformation {
-                      priority = lookup(regex_pattern_set_reference_statement.value, "priority")
-                      type     = lookup(regex_pattern_set_reference_statement.value, "type")
+                    dynamic "text_transformation" {
+                      for_each = try(regex_pattern_set_reference_statement.value.text_transformations, [{ priority = lookup(regex_pattern_set_reference_statement.value, "priority"), type = lookup(regex_pattern_set_reference_statement.value, "type") }])
+                      content {
+                        priority = text_transformation.value.priority
+                        type     = text_transformation.value.type
+                      }
                     }
                   }
                 }
@@ -2220,13 +2517,28 @@ resource "aws_wafv2_web_acl" "waf_acl" {
                                   name = lower(lookup(single_header.value, "name"))
                                 }
                               }
+                              dynamic "ja3_fingerprint" {
+                                for_each = length(lookup(field_to_match.value, "ja3_fingerprint", {})) == 0 ? [] : [lookup(field_to_match.value, "ja3_fingerprint")]
+                                content {
+                                  fallback_behavior = lookup(ja3_fingerprint.value, "fallback_behavior")
+                                }
+                              }
+                              dynamic "ja4_fingerprint" {
+                                for_each = length(lookup(field_to_match.value, "ja4_fingerprint", {})) == 0 ? [] : [lookup(field_to_match.value, "ja4_fingerprint")]
+                                content {
+                                  fallback_behavior = lookup(ja4_fingerprint.value, "fallback_behavior")
+                                }
+                              }
                             }
                           }
                           positional_constraint = lookup(byte_match_statement.value, "positional_constraint")
                           search_string         = lookup(byte_match_statement.value, "search_string")
-                          text_transformation {
-                            priority = lookup(byte_match_statement.value, "priority")
-                            type     = lookup(byte_match_statement.value, "type")
+                          dynamic "text_transformation" {
+                            for_each = try(byte_match_statement.value.text_transformations, [{ priority = lookup(byte_match_statement.value, "priority"), type = lookup(byte_match_statement.value, "type") }])
+                            content {
+                              priority = text_transformation.value.priority
+                              type     = text_transformation.value.type
+                            }
                           }
                         }
                       }
@@ -2299,9 +2611,12 @@ resource "aws_wafv2_web_acl" "waf_acl" {
                               }
                             }
                           }
-                          text_transformation {
-                            priority = lookup(regex_pattern_set_reference_statement.value, "priority")
-                            type     = lookup(regex_pattern_set_reference_statement.value, "type")
+                          dynamic "text_transformation" {
+                            for_each = try(regex_pattern_set_reference_statement.value.text_transformations, [{ priority = lookup(regex_pattern_set_reference_statement.value, "priority"), type = lookup(regex_pattern_set_reference_statement.value, "type") }])
+                            content {
+                              priority = text_transformation.value.priority
+                              type     = text_transformation.value.type
+                            }
                           }
                         }
                       }

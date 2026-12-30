@@ -46,6 +46,8 @@ locals {
     "alb.ingress.kubernetes.io/healthcheck-path"   = "/healthz"
     }, length(var.alb_tags) > 0 ? {
     "alb.ingress.kubernetes.io/tags" = join(",", [for k, v in var.alb_tags : "${k}=${v}"])
+    } : {}, length(var.alb_load_balancer_attributes) > 0 ? {
+    "alb.ingress.kubernetes.io/load-balancer-attributes" = join(",", [for k, v in var.alb_load_balancer_attributes : "${k}=${v}"])
   } : {}, var.alb_extra_annotations)
 
   alb_connect_nginx_internal_annotations = merge({
@@ -60,6 +62,8 @@ locals {
     "alb.ingress.kubernetes.io/healthcheck-path"   = "/healthz"
     }, length(var.alb_tags) > 0 ? {
     "alb.ingress.kubernetes.io/tags" = join(",", [for k, v in var.alb_tags : "${k}=${v}"])
+    } : {}, length(var.alb_load_balancer_attributes) > 0 ? {
+    "alb.ingress.kubernetes.io/load-balancer-attributes" = join(",", [for k, v in var.alb_load_balancer_attributes : "${k}=${v}"])
   } : {}, var.internal_alb_extra_annotations)
 }
 
@@ -724,7 +728,7 @@ data "aws_ecrpublic_authorization_token" "token" {
 
 module "karpenter" {
 
-  source = "git::https://github.com/kloia/platform-modules.git//aws-eks/modules/karpenter?ref=v0.0.47"
+  source = "git::https://github.com/kloia/platform-modules.git//modules/karpenter?ref=module/aws-eks/v0.4.0"
 
   cluster_name = var.cluster_name
 
@@ -734,6 +738,7 @@ module "karpenter" {
   irsa_namespace_service_accounts = ["karpenter:karpenter"]
   provider_region                 = var.cluster_region
   provider_assume_role_arn        = var.assume_role_arn
+  provider_session_name           = var.session_name
 
   # Since Karpenter is running on an EKS Managed Node group,
   # we can re-use the role that was created for the node group
